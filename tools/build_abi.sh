@@ -27,7 +27,23 @@ fi
 echo "Building native module in $(pwd) ..."
 cargo build --release --lib 2>&1
 
-LIB_NAME=$(grep -E '^name\s*=' Cargo.toml 2>/dev/null | head -1 | sed 's/.*"\(.*\)".*/\1/')
+# Prefer [lib] name, then [package] name, then the directory name.
+LIB_NAME=$(awk '
+  /^\[lib\]/   { in_lib = 1; next }
+  /^\[/         { in_lib = 0 }
+  in_lib && /^name[[:space:]]*=/ {
+    match($0, /"[^"]*"/); print substr($0, RSTART + 1, RLENGTH - 2); exit
+  }
+' Cargo.toml 2>/dev/null)
+if [[ -z "$LIB_NAME" ]]; then
+  LIB_NAME=$(awk '
+    /^\[package\]/ { in_pkg = 1; next }
+    /^\[/           { in_pkg = 0 }
+    in_pkg && /^name[[:space:]]*=/ {
+      match($0, /"[^"]*"/); print substr($0, RSTART + 1, RLENGTH - 2); exit
+    }
+  ' Cargo.toml 2>/dev/null)
+fi
 [[ -z "$LIB_NAME" ]] && LIB_NAME="$(basename "$(pwd)")"
 
 if [[ "$(uname -s)" == "Darwin" ]]; then

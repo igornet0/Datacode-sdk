@@ -4,33 +4,92 @@
 
 Location: `examples/hello_module/`.
 
-A minimal native module that exports one function, `hello()`, which prints a message and returns null.
+A `cdylib` that demonstrates the recommended callback-registration style. It
+exports:
 
-- **Build**: from `datacode_sdk/examples/hello_module` run `cargo build --release --lib`, or from `datacode_sdk/tools` run `./build_abi.sh ../examples/hello_module`.
-- **Output**: `libhello_module.dylib` (or `.so`). Copy it to the directory where you run DataCode scripts, or run scripts from that directory.
-- **Usage** (DataCode):
+| Export | Signature | Behaviour |
+|---|---|---|
+| `hello` | `&[AbiValue]` | returns `"Hello from DataCode SDK!"` |
+| `add` | `Args<'_>` | returns the sum of two integers |
+| `greet` | `Args<'_>` | returns `"Hello, <name>!"` |
 
-  ```dc
-  import hello_module
-  hello()
-  ```
+`register` wraps the VM context with the unsafe `ModuleContext::from_raw` and
+uses `dc_fn!` / `dc_fn_args!`. `define_module_current!` declares the SDK's ABI
+minor automatically.
+
+Build:
+
+```bash
+cargo build --release --manifest-path examples/hello_module/Cargo.toml
+# or
+./tools/build_abi.sh examples/hello_module out
+```
+
+Output: `examples/hello_module/target/release/libhello_module.dylib` (or `.so`).
+
+### ABI compatibility with released VMs
+
+The SDK currently declares **ABI 1.15**. The released DataCode VM v2.4.11 embeds
+**ABI 1.9** and rejects newer module minors, so a default build of the example
+cannot be loaded by that binary. For testing against v2.4.11, build the
+compatibility variant (same exports, declared minor 1.9):
+
+```bash
+cargo build --release --features abi-1-9 \
+  --manifest-path examples/hello_module/Cargo.toml
+```
+
+A VM built against ABI 1.15 (the current SDK) accepts the default build.
+
+Usage:
+
+```dc
+from hello_module import hello, add, greet
+
+print(hello())             # Hello from DataCode SDK!
+print(add(20, 22))         # 42
+print(greet("DataCode"))   # Hello, DataCode!
+```
+
+Or keep the namespace:
+
+```dc
+import hello_module
+
+print(hello_module.add(20, 22))
+```
 
 ## hello_world.dc
 
-Imports `hello_module` and calls `hello()`. Requires `libhello_module.dylib` in the same directory (or current dir) when running:
+Imports `hello_module` and calls its exports. Run it in one of two ways:
 
 ```bash
-datacode hello_world.dc
+# 1. Point the VM at the library explicitly
+datacode examples/hello_world.dc \
+  --lib examples/hello_module/target/release/libhello_module.dylib
+
+# 2. Put the library next to the script (or in the working directory)
+cp examples/hello_module/target/release/libhello_module.dylib examples/
+datacode examples/hello_world.dc
 ```
+
+`hello_world_minimal.dc` is the `import`-only version and is useful for checking
+that module discovery works before calling anything.
 
 ## math_module.dc
 
-Placeholder example for a hypothetical native "math" module that would export `add`, `mul`, etc. Uncomment and adapt when such a module exists.
+Placeholder for a native `math` module exporting `add`, `mul`, etc. The
+`hello_module` example already shows how to implement `add`; adapt the entry
+point when you build a dedicated math module.
 
 ## telegram_bot.dc
 
-Placeholder for using a Telegram bot via a native module. The actual Telegram integration may live in `datacode_lib/gram_api` or a separate ABI module; this file shows the intended usage pattern.
+Placeholder for a Telegram bot backed by a native module. The real integration
+may live in `datacode_lib/gram_api` or a separate ABI module; this file shows the
+intended usage pattern.
 
 ## Manual bindings
 
-If you want a .dc file that re-exports or wraps native functions (e.g. for documentation), you can write it by hand. A future `gen_bindings` tool could generate such files from a list of function names or from Rust annotations.
+A `.dc` file that re-exports or wraps native functions can be written by hand.
+`tools/gen_bindings.rs` is an intentional placeholder and is not required for
+building modules.

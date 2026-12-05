@@ -1,7 +1,12 @@
-# Minimal example: import native module and call one function.
-# Place libhello_module.dylib (or libhello_module.so) in the same directory
-# or in the current working directory, then run: datacode hello_world.dc
+# Minimal example: import the native module and call its exports.
+#
+# Build the module first (from the repository root):
+#   cargo build --release --manifest-path examples/hello_module/Cargo.toml
+#
+# Run with the library next to this file, or pass it explicitly:
+#   datacode examples/hello_world.dc --lib examples/hello_module/target/release/libhello_module.dylib
+from hello_module import hello, add, greet
 
-import hello_module
-
-hello()
+print(hello())
+print(add(20, 22))
+print(greet("DataCode"))

@@ -8,4 +8,4 @@
 # on_command("/start", fn() { send_message("Hello!") })
 # run_polling(bot)
 
-println("Telegram bot example: use a native 'telegram' module and uncomment the lines above.")
+print("Telegram bot example: use a native 'telegram' module and uncomment the lines above.")

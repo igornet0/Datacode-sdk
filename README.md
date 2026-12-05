@@ -1,20 +1,115 @@
 # DataCode SDK
 
-SDK for writing **DataCode native modules and plugins** using the DataCode ABI. You can implement extensions in Rust (or C) without diving into the VM internals.
+SDK for writing **DataCode native modules and plugins** with the DataCode ABI.
+Implement extensions in Rust (or C) without depending on VM internals.
+
+The repository contains two crates:
+
+| Crate | Purpose |
+|---|---|
+| `datacode_sdk` | Safe Rust API, macros, `ModuleBuilder`, argument/return helpers |
+| `datacode_abi` | `no_std`, dependency-free, `#![forbid(unsafe_code)]` ABI source of truth |
+
+`datacode_abi` is a git submodule; the root crate re-exports it as `datacode_sdk::abi`.
 
 ## Features
 
-- **ABI types** — re-export of `datacode_abi`: `AbiValue`, `VmContext`, `DatacodeModule`, version checks.
-- **Ergonomic Rust API** — `ModuleContext`, `register_fn`, and helpers in `types` (`get_int`, `abi_str`, etc.).
-- **Macros** — `define_module!(name, major, minor, register)` and `dc_fn!(ctx, "name", fn)` to register functions with signature `fn(&[AbiValue]) -> AbiValue`.
-- **C support** — `include/datacode.h` for writing plugins in C.
-- **Examples** — `hello_module` (Rust cdylib) and .dc scripts (`hello_world.dc`, `math_module.dc`, `telegram_bot.dc`).
-- **Tools** — `tools/build_abi.sh` to build a module and optionally copy the .so/.dylib.
-- **Artifact root (`DATACODE_DIST`)** — `module_dist::DIST_RUSTC_ENV`, macros `dist_rel_path!` / `dist_root!`; set via `build.rs` so packaging scripts know where to place `dist/` data (no hardcoded paths in the SDK).
+- **Stable C ABI** — `#[repr(C)]` values and descriptors, verified against
+  `include/datacode.h` by an automated C/Rust layout test.
+- **Safe Rust surface** — `Args<'_>` gives typed access to call arguments;
+  `ModuleContext` wraps registration and host services.
+- **Panic containment** — every generated trampoline catches unwinds and reports
+  `DatacodeError::Panic` instead of crossing the FFI boundary.
+- **Flexible descriptors** — static macros for flat export tables and
+  `ModuleBuilder` for classes, globals, opaque types, and plugin hooks.
+- **Explicit ownership** — borrowed input values, a documented return buffer,
+  and `'static` descriptor tables leaked once per process.
+- **Versioning helpers** — `AbiVersion`, `check_compatibility`,
+  `AbiValue::is_supported_by` for forward-compatibility gating.
+- **C support** — `include/datacode.h` mirrors the Rust layout for ABI 1.15.
+- **Examples and tooling** — `examples/hello_module`, `.dc` samples, and
+  `tools/build_abi.sh`.
+
+## Quick start (Rust module)
+
+`Cargo.toml`:
+
+```toml
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+datacode_sdk = { path = "../datacode_sdk" }
+```
+
+`src/lib.rs`:
+
+```rust
+use datacode_sdk::abi::{AbiValue, VmContext};
+use datacode_sdk::{
+    abi_int, define_module_current, Args, ModuleContext,
+};
+
+fn add(args: Args<'_>) -> AbiValue {
+    match (args.require_int(0), args.require_int(1)) {
+        (Ok(a), Ok(b)) => abi_int(a + b),
+        _ => AbiValue::Null,
+    }
+}
+
+#[allow(unsafe_code)]
+extern "C" fn register(ctx: *mut VmContext) {
+    // SAFETY: the VM supplies a valid context for the register callback.
+    let Some(wrapper) = (unsafe { ModuleContext::from_raw(ctx) }) else {
+        return;
+    };
+    datacode_sdk::dc_fn_args!(wrapper, "add", add);
+}
+
+define_module_current!("my_module", register);
+```
+
+Build:
+
+```bash
+cargo build --release --lib
+# or
+./tools/build_abi.sh path/to/your_module [output_dir]
+```
+
+The artifact is `target/release/lib<name>.dylib` (macOS) or
+`target/release/lib<name>.so` (Linux). Put it in the script directory or the
+current working directory, then:
+
+```dc
+import my_module
+print(my_module.add(20, 22))   # 42
+```
+
+For a static export table (no `register` callback), use the typed
+`define_module_entry_args_current!`:
+
+```rust
+use datacode_sdk::{abi_int, define_module_entry_args_current, Args};
+
+fn add(args: Args<'_>) -> datacode_sdk::AbiValue {
+    match (args.require_int(0), args.require_int(1)) {
+        (Ok(a), Ok(b)) => abi_int(a + b),
+        _ => datacode_sdk::AbiValue::Null,
+    }
+}
+
+define_module_entry_args_current!("math_module"; "add" => add);
+```
+
+`define_module_entry_current!` is the same thing for
+`fn(&[AbiValue]) -> AbiValue` exports.
 
 ## Artifact directory (`DATACODE_DIST`)
 
-The SDK does **not** embed a fixed `dist/` path. Your module’s `build.rs` sets the **rustc** env var (name in `datacode_sdk::module_dist::DIST_RUSTC_ENV`, usually `DATACODE_DIST`):
+The SDK does not embed a fixed `dist/` path. Your module's `build.rs` sets the
+**rustc** environment variable (the name is in
+`datacode_sdk::module_dist::DIST_RUSTC_ENV`, usually `DATACODE_DIST`):
 
 ```toml
 [build-dependencies]
@@ -34,62 +129,82 @@ fn main() {
 Then in library code (expanded in **your** crate, not in the SDK):
 
 ```rust
-use datacode_sdk::dist_rel_path;
+use datacode_sdk::{dist_rel_path, dist_root};
 
 const DATA: &str = dist_rel_path!("/datasets/mnist/train-images.idx3-ubyte");
 ```
 
-Use `dist_root!()` for the root segment only. Copy datasets and other files into `{manifest_dir}/{value}/...` during your Makefile or CI step.
+Copy datasets into `{manifest_dir}/{value}/...` in your Makefile or CI step.
 
-## Quick start (Rust module)
+## Memory, panics, and threads
 
-1. Add to your crate:
+- **Input values** (`args`) are borrowed for the duration of the native call.
+  Strings and byte buffers point into VM memory; never free them, and copy what
+  you need to keep.
+- **Return values** (`abi_str`, `abi_json`, `abi_bytes`) are copied into a
+  thread-local, double-buffered arena. The VM copies them immediately after the
+  native returns; the pointer stays valid through the next native call on the
+  same thread.
+- **Descriptor names and tables** must live for the loaded module. The macros
+  and `ModuleBuilder` satisfy this by leaking `'static` tables once.
+- **Panics** are caught at the trampoline and reported as
+  `DatacodeError::Panic`. Use `Error`/`Result` for expected failures.
+- **Threading**: `ModuleContext` and `Args` are `!Send`/`!Sync`; a VM context
+  and its argument buffer are valid only on the thread that supplied them.
+  Descriptors contain raw pointers and are plain immutable data tables; sharing
+  them requires the pointed-to data to be immutable and process-lifetime (as
+  the SDK macros guarantee).
 
-   ```toml
-   [lib]
-   crate-type = ["cdylib"]
-   [dependencies]
-   datacode_sdk = { path = "..." }
-   ```
+## ABI versioning
 
-2. Implement and export the module:
+The SDK version, the ABI version (`datacode_abi::DATACODE_ABI_VERSION`), and the
+runtime version are independent:
 
-   ```rust
-   use datacode_sdk::{define_module, dc_fn, types::*, ModuleContext};
-   use datacode_sdk::abi::{AbiValue, VmContext};
+- the ABI **major** must match (`1` today);
+- a module may target an older **minor** than the VM;
+- **forward-compatibility caveat:** additive `AbiValue` variants are only safe
+  when the runtime does not pass a newer variant to a module built for an older
+  minor. A loader that accepts `module.minor < vm.minor` must gate values with
+  `AbiValue::abi_minor()` / `is_supported_by(module_minor)`.
 
-   fn hello(_args: &[AbiValue]) -> AbiValue {
-       println!("Hello from DataCode!");
-       datacode_sdk::abi_null()
-   }
+Current contract version: **ABI 1.15**. New modules should use
+`define_module_entry_current!`, `define_module_descriptor_current!`, or
+`define_module_current!` so the declared minor tracks the SDK build.
 
-   extern "C" fn register(ctx: *mut VmContext) {
-       let mut ctx = ModuleContext::new(ctx);
-       dc_fn!(ctx, "hello", hello);
-   }
+## Repository layout
 
-   define_module!("hello_module", 1, 0, register);
-   ```
-
-3. Build: `cargo build --release --lib`. Put `libhello_module.dylib` (or `.so`) where the VM looks (script dir or cwd).
-
-4. In DataCode: `import hello_module` then `hello()`.
-
-## Layout
-
-- **src/** — library: `abi`, `types`, `context`, `macros`, `module_dist` (`DATACODE_DIST`, `dist_rel_path!`, `dist_root!`).
-- **include/** — `datacode.h` for C plugins.
-- **examples/** — `hello_module/` (Rust), `hello_world.dc`, `math_module.dc`, `telegram_bot.dc`.
-- **tools/** — `build_abi.sh`, `gen_bindings.rs` (optional placeholder; not required for builds).
-- **docs/** — index [docs/README.md](docs/README.md) (RU + links to EN); [docs/en/](docs/en/) (English); [docs/ru/](docs/ru/) (Russian).
+- `src/` — `abi` re-exports, `args`, `context`, `error`, `ffi`, `macros`,
+  `module_builder`, `module_dist`, `types`.
+- `datacode_abi/` — ABI crate (submodule): values, descriptors, versioning.
+- `include/datacode.h` — C header for ABI 1.15.
+- `examples/hello_module/` — Rust cdylib example.
+- `examples/*.dc` — script samples.
+- `tools/build_abi.sh` — build helper (picks `[lib] name` when present).
+- `docs/` — EN/RU documentation index.
 
 ## Documentation
 
-- [docs/README.md](docs/README.md) — Russian index and links to English pages.
-- [ENREADME.md](docs/ENREADME.md) — short English overview.
-- English: [ABI](docs/en/ABI.md), [modules](docs/en/modules.md), [examples](docs/en/examples.md).
-- Russian: [ABI](docs/ru/ABI.md), [modules](docs/ru/modules.md), [examples](docs/ru/examples.md).
+- [docs/README.md](docs/README.md) — Russian index with links to English pages.
+- [docs/ENREADME.md](docs/ENREADME.md) — English index.
+- English: [architecture](docs/en/architecture.md), [ABI](docs/en/ABI.md),
+  [modules](docs/en/modules.md), [examples](docs/en/examples.md).
+- Russian: [architecture](docs/ru/architecture.md), [ABI](docs/ru/ABI.md),
+  [modules](docs/ru/modules.md), [examples](docs/ru/examples.md).
 
-## ABI version
+## Development checks
 
-The VM and modules must use the same ABI **major** version; module **minor** must be ≤ VM minor. The canonical value is `datacode_abi::DATACODE_ABI_VERSION` (currently **1.7**). See [docs/en/ABI.md](docs/en/ABI.md) or [docs/ru/ABI.md](docs/ru/ABI.md).
+```bash
+cargo fmt --all -- --check
+cargo check --workspace --all-targets --all-features
+cargo test --workspace --all-features
+cargo clippy --workspace --all-targets --all-features -- -D warnings
+RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
+cargo build --release --manifest-path examples/hello_module/Cargo.toml
+```
+
+The C header test requires a `cc` compiler on `PATH`; it is skipped with a
+diagnostic when none is available.
+
+## License
+
+MIT.

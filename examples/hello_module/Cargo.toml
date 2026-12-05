@@ -8,5 +8,11 @@ edition = "2021"
 [lib]
 crate-type = ["cdylib"]
 
+[features]
+# Declare ABI 1.9 instead of the SDK's current ABI. Released DataCode VM
+# v2.4.11 embeds ABI 1.9 and rejects newer module minors, so use this feature
+# when testing the example against that binary.
+abi-1-9 = []
+
 [dependencies]
 datacode_sdk = { path = "../.." }

@@ -21,3 +21,7 @@ target
 #.idea/
 
 .DS_Store
+# Native module build artifacts checked into the old layout
+examples/*.dylib
+examples/*.so
+examples/*.dll

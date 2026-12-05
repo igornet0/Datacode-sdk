@@ -2,5 +2,5 @@
 print("before import")
 import hello_module
 print("after import")
-hello()
+print(hello_module.hello())
 print("after hello")
