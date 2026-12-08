@@ -1,4 +1,4 @@
-[submodule "datacode_abi"]
+[submodule "crates/datacode_abi"]
 	path = crates/datacode_abi
 	url = https://github.com/igornet0/Datacode-abi.git
 	branch = main

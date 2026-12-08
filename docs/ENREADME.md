@@ -18,8 +18,8 @@ index [README.md](README.md).
 
 ## Source of truth
 
-- Rust ABI crate: [`datacode_abi/`](../../datacode_abi/) (`no_std`, no unsafe code)
-- SDK: [`src/`](../../src/)
-- C header: [`include/datacode.h`](../../include/datacode.h)
+- Rust ABI crate: [`datacode_abi/`](../crates/datacode_abi/) (`no_std`, no unsafe code)
+- SDK: [`src/`](../src/)
+- C header: [`include/datacode.h`](../include/datacode.h)
 
-Current contract: `DATACODE_ABI_VERSION` = **1.15**.
+Current contract: `DATACODE_ABI_VERSION` = **1.16**.

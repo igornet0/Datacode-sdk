@@ -108,7 +108,7 @@ gating from inside the module.
 ## Testing strategy
 
 - Layout tests in `datacode_abi` cover sizes, alignments, and offsets.
-- `datacode_abi/tests/c_header_layout.rs` compiles `include/datacode.h` and
+- `crates/datacode_abi/tests/c_header_layout.rs` compiles `include/datacode.h` and
   compares every size/offset with Rust on the host target, including a C++
   syntax check.
 - SDK unit tests cover arguments, errors, the return arena, registration, and

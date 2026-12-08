@@ -11,12 +11,12 @@ Start here for the ABI, architecture, module authoring, and examples.
 
 ## Source of truth
 
-- ABI crate: [`datacode_abi`](../../datacode_abi/) (`no_std`, no unsafe code).
+- ABI crate: [`datacode_abi`](../../crates/datacode_abi/) (`no_std`, no unsafe code).
 - SDK: [`src/`](../../src/).
 - C header: [`include/datacode.h`](../../include/datacode.h).
 
 ## Current ABI
 
-`datacode_abi::DATACODE_ABI_VERSION` = **1.15**.
+`datacode_abi::DATACODE_ABI_VERSION` = **1.16**.
 
 Russian index: [../ru/README.md](../ru/README.md).

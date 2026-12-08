@@ -11,12 +11,12 @@
 
 ## Источник правды
 
-- Крейт ABI: [`datacode_abi`](../../datacode_abi/) (`no_std`, без unsafe).
+- Крейт ABI: [`datacode_abi`](../../crates/datacode_abi/) (`no_std`, без unsafe).
 - SDK: [`src/`](../../src/).
 - C-заголовок: [`include/datacode.h`](../../include/datacode.h).
 
 ## Текущий ABI
 
-`datacode_abi::DATACODE_ABI_VERSION` = **1.15**.
+`datacode_abi::DATACODE_ABI_VERSION` = **1.16**.
 
 English index: [../en/README.md](../en/README.md).

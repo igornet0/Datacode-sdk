@@ -23,12 +23,12 @@
 
 ## Где искать код
 
-- Крейт **ABI (источник правды):** [`datacode_abi/`](../../datacode_abi/)
-- **SDK:** [`src/`](../../src/) (`args`, `context`, `macros`, `module_builder`, `types`)
-- **C-заголовок:** [`include/datacode.h`](../../include/datacode.h)
-- **Примеры:** [`examples/`](../../examples/)
-- **Сборка:** [`tools/build_abi.sh`](../../tools/build_abi.sh)
+- Крейт **ABI (источник правды):** [`datacode_abi/`](../crates/datacode_abi/)
+- **SDK:** [`src/`](../src/) (`args`, `context`, `macros`, `module_builder`, `types`)
+- **C-заголовок:** [`include/datacode.h`](../include/datacode.h)
+- **Примеры:** [`examples/`](../examples/)
+- **Сборка:** [`tools/build_abi.sh`](../tools/build_abi.sh)
 
-Текущая версия контракта — `datacode_abi::DATACODE_ABI_VERSION` (**1.15**).
+Текущая версия контракта — `datacode_abi::DATACODE_ABI_VERSION` (**1.16**).
 Версия SDK, версия ABI и версия runtime независимы; см. раздел «Версия» в
 [ru/ABI.md](ru/ABI.md).

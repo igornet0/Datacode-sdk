@@ -29,7 +29,7 @@ cargo build --release --manifest-path examples/hello_module/Cargo.toml
 
 ### Совместимость ABI с релизными VM
 
-SDK сейчас объявляет **ABI 1.15**. Релизная DataCode VM v2.4.11 содержит
+SDK сейчас объявляет **ABI 1.16**. Релизная DataCode VM v2.4.11 содержит
 **ABI 1.9** и отклоняет модули с большим minor, поэтому обычная сборка примера
 в неё не загрузится. Для тестов с v2.4.11 соберите совместимый вариант (те же
 экспорты, объявленный minor 1.9):
@@ -39,7 +39,7 @@ cargo build --release --features abi-1-9 \
   --manifest-path examples/hello_module/Cargo.toml
 ```
 
-VM, собранная против ABI 1.15 (текущий SDK), принимает обычную сборку.
+VM, собранная против ABI 1.16 (текущий SDK), принимает обычную сборку.
 
 Использование:
 

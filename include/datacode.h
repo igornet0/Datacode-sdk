@@ -48,7 +48,7 @@ extern "C" {
 
 /* Current contract version. Keep in sync with datacode_abi::DATACODE_ABI_VERSION. */
 #define DATACODE_ABI_VERSION_MAJOR 1
-#define DATACODE_ABI_VERSION_MINOR 15
+#define DATACODE_ABI_VERSION_MINOR 16
 
 /* Entry-point symbols. */
 #define DATACODE_MODULE_SYMBOL "datacode_module"

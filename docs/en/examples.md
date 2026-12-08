@@ -29,7 +29,7 @@ Output: `examples/hello_module/target/release/libhello_module.dylib` (or `.so`).
 
 ### ABI compatibility with released VMs
 
-The SDK currently declares **ABI 1.15**. The released DataCode VM v2.4.11 embeds
+The SDK currently declares **ABI 1.16**. The released DataCode VM v2.4.11 embeds
 **ABI 1.9** and rejects newer module minors, so a default build of the example
 cannot be loaded by that binary. For testing against v2.4.11, build the
 compatibility variant (same exports, declared minor 1.9):
@@ -39,7 +39,7 @@ cargo build --release --features abi-1-9 \
   --manifest-path examples/hello_module/Cargo.toml
 ```
 
-A VM built against ABI 1.15 (the current SDK) accepts the default build.
+A VM built against ABI 1.16 (the current SDK) accepts the default build.
 
 Usage:
 

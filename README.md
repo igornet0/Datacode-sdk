@@ -26,7 +26,7 @@ The repository contains two crates:
   and `'static` descriptor tables leaked once per process.
 - **Versioning helpers** — `AbiVersion`, `check_compatibility`,
   `AbiValue::is_supported_by` for forward-compatibility gating.
-- **C support** — `include/datacode.h` mirrors the Rust layout for ABI 1.15.
+- **C support** — `include/datacode.h` mirrors the Rust layout for ABI 1.16.
 - **Examples and tooling** — `examples/hello_module`, `.dc` samples, and
   `tools/build_abi.sh`.
 
@@ -167,7 +167,7 @@ runtime version are independent:
   minor. A loader that accepts `module.minor < vm.minor` must gate values with
   `AbiValue::abi_minor()` / `is_supported_by(module_minor)`.
 
-Current contract version: **ABI 1.15**. New modules should use
+Current contract version: **ABI 1.16**. New modules should use
 `define_module_entry_current!`, `define_module_descriptor_current!`, or
 `define_module_current!` so the declared minor tracks the SDK build.
 
@@ -175,12 +175,32 @@ Current contract version: **ABI 1.15**. New modules should use
 
 - `src/` — `abi` re-exports, `args`, `context`, `error`, `ffi`, `macros`,
   `module_builder`, `module_dist`, `types`.
-- `datacode_abi/` — ABI crate (submodule): values, descriptors, versioning.
-- `include/datacode.h` — C header for ABI 1.15.
+- `crates/datacode_abi/` — ABI crate (submodule): values, descriptors, versioning.
+- `include/datacode.h` — C header for ABI 1.16.
 - `examples/hello_module/` — Rust cdylib example.
 - `examples/*.dc` — script samples.
 - `tools/build_abi.sh` — build helper (picks `[lib] name` when present).
 - `docs/` — EN/RU documentation index.
+
+### Updating a clone from the pre-`crates/` layout
+
+The ABI submodule moved from `datacode_abi/` to `crates/datacode_abi/` in
+`2c8e0df`, and its `.gitmodules` section was renamed to `crates/datacode_abi`
+so new checkouts get their own gitdir instead of reusing the legacy one. Git
+does not delete the old submodule worktree when an existing clone checks out a
+newer commit, so it can stay on disk as an untracked `datacode_abi/` directory
+next to `crates/`. The build does not use it; remove it once:
+
+```bash
+tools/remove-legacy-abi-worktree.sh --force
+# or, equivalently:
+rm -rf datacode_abi
+```
+
+Run `git submodule sync --recursive` once in a clone that was initialized
+before the section rename. Do **not** delete `.git/modules/datacode_abi`: it
+belongs to the legacy worktree and may still be used by a clone that was
+initialized before the rename.
 
 ## Documentation
 

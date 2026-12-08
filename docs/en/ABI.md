@@ -3,7 +3,7 @@
 Stable, C-compatible contract between the DataCode VM and native modules
 (`.so` / `.dylib` / `.dll`).
 
-**Source of truth:** the [`datacode_abi`](../../datacode_abi/) crate. The VM
+**Source of truth:** the [`datacode_abi`](../../crates/datacode_abi/) crate. The VM
 re-exports it as `data_code::abi`. Do not duplicate layouts by hand.
 
 ## Version
@@ -12,11 +12,11 @@ The ABI is versioned as **major.minor**. The VM checks compatibility when
 loading a module with `abi_compatible` / `check_compatibility`:
 
 - the **major** must match;
-- the **module minor must be ≤ the VM minor** (for example, VM 1.15 accepts
-  modules 1.0 … 1.15 and rejects 1.16).
+- the **module minor must be ≤ the VM minor** (for example, VM 1.16 accepts
+  modules 1.0 … 1.16 and rejects 1.17).
 
-Current contract: `datacode_abi::DATACODE_ABI_VERSION` = **1.15**
-(`DATACODE_ABI_MAJOR = 1`, `DATACODE_ABI_MINOR = 15`).
+Current contract: `datacode_abi::DATACODE_ABI_VERSION` = **1.16**
+(`DATACODE_ABI_MAJOR = 1`, `DATACODE_ABI_MINOR = 16`).
 
 Minor bumps are additive (new `AbiValue` variants, descriptor fields, context
 callbacks). Major bumps are reserved for breaking layout or semantic changes.
@@ -60,7 +60,7 @@ struct { DatacodeValueTag tag; union { ... } u; };
 
 On 64-bit targets the tag is 4 bytes, the payload starts at offset 8, and the
 whole value is 48 bytes. The C header asserts these sizes at compile time, and
-`datacode_abi/tests/c_header_layout.rs` compares them with Rust.
+`crates/datacode_abi/tests/c_header_layout.rs` compares them with Rust.
 
 Variants:
 
@@ -190,12 +190,12 @@ names and tables must remain valid for the loaded module's lifetime.
 
 ## C header (`include/datacode.h`)
 
-The header mirrors ABI 1.15: the value tag/payload union, error codes, the full
+The header mirrors ABI 1.16: the value tag/payload union, error codes, the full
 `VmContext`, export/class/global/param/plugin/opaque descriptors, both module
 layouts, and the root descriptor. It contains static assertions for the sizes
 and offsets that are stable across the supported targets.
 
-`datacode_abi/tests/c_header_layout.rs` compiles a C probe against the header
+`crates/datacode_abi/tests/c_header_layout.rs` compiles a C probe against the header
 and compares every size/offset with the Rust definitions. If you change a
 `#[repr(C)]` type, update the header and run:
 

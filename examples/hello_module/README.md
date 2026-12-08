@@ -7,7 +7,7 @@ Example native module for the DataCode SDK. It exports `hello`, `add`, and
 ## Build
 
 ```bash
-# From the repository root. Declares the SDK's current ABI (1.15).
+# From the repository root. Declares the SDK's current ABI (1.16).
 cargo build --release --manifest-path examples/hello_module/Cargo.toml
 ```
 

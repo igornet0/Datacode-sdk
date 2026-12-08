@@ -25,3 +25,8 @@ target
 examples/*.dylib
 examples/*.so
 examples/*.dll
+
+# Legacy worktree of the datacode_abi submodule. The submodule moved to
+# crates/datacode_abi in 2c8e0df; git leaves the old worktree behind when an
+# existing clone updates, so ignore it instead of accidentally adding a gitlink.
+/datacode_abi/
